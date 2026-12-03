@@ -924,6 +924,16 @@ async function startSync() {
   render().finally(() => setTimeout(() => idle(startSync), 800));
   wake();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // تحديث تلقائي: أول ما تنزل نسخة جديدة التطبيق يحمّلها ويعيد الفتح لوحده مرة واحدة
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const hadSW = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {});
+  }
 })();
 }
