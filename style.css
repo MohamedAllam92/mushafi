@@ -180,3 +180,7 @@ label.fld span{flex:1}
 #autoBar .asec b{font-size:14px}#autoBar .asec small{font-size:11px;color:var(--muted)}
 #dlBar{position:absolute;z-index:23;left:50%;transform:translateX(-50%);top:calc(var(--safeT) + 70px);background:var(--green);color:#fff;border-radius:12px;padding:8px 14px 10px;font-size:14px;overflow:hidden;min-width:240px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #dlProg{position:absolute;left:0;bottom:0;height:3px;background:var(--gold2);width:0}
+.pg.flow .fl .fln{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
+.pg.flow .fl .fln .w,.pg.flow .fl .fln .e{margin-inline-end:0}
+.pg.flow .fl .fln.last{justify-content:flex-start;gap:.2em}
+.pg.flow .lines{padding-inline:2px}

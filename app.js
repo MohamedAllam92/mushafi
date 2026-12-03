@@ -278,10 +278,32 @@ async function fillPage(el, p, w, h) {
     fs = base * ratio * zoom();
     box.style.setProperty('--fs', fs.toFixed(2) + 'px');
     box.style.setProperty('--fs0', ((w - 34) * ratio * 1.35).toFixed(2) + 'px');
+    justifyFlow(box);
   } else {
     box.style.setProperty('--fs', fs.toFixed(2) + 'px');
     box.style.setProperty('--lh', (center ? Math.min(lh, fs * 2.1) : lh).toFixed(2) + 'px');
     if (center) { box.style.justifyContent = 'center'; box.style.gap = (fs * 0.35).toFixed(1) + 'px'; $$('.ln', box).forEach(l => { if (!l.classList.contains('hdr')) l.style.justifyContent = 'center'; }); }
+  }
+}
+// توزيع كلمات وضع التكبير على سطور كاملة العرض (زي المصحف) بدل ما الكلام يقف في نص السطر
+function justifyFlow(box) {
+  const avail = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight);
+  const gap = parseFloat(getComputedStyle(box).fontSize) * 0.2;
+  for (const para of $$('p.fl', box)) {
+    const ws = $$('.w,.e', para);
+    const widths = ws.map(x => x.getBoundingClientRect().width);
+    const lines = []; let cur = [], cw = 0;
+    ws.forEach((x, i) => {
+      const add = (cur.length ? gap : 0) + widths[i];
+      if (cur.length && cw + add > avail) { lines.push(cur); cur = []; cw = 0; }
+      cw += (cur.length ? gap : 0) + widths[i]; cur.push(x);
+    });
+    if (cur.length) lines.push(cur);
+    para.replaceChildren(...lines.map((ln, i) => {
+      const d = document.createElement('div');
+      d.className = 'fln' + (i === lines.length - 1 || ln.length < 2 ? ' last' : '');
+      d.append(...ln); return d;
+    }));
   }
 }
 function updateTop() {
