@@ -42,8 +42,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #tbInfo{flex:1;text-align:center;line-height:1.3}
 #tbSurah{font-weight:700;font-size:17px}
 #tbSub{font-size:13px;color:var(--muted)}
-#botbar{bottom:0;padding:6px 6px calc(var(--safeB) + 6px);display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line)}
-#botbar button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;font-size:12px;min-height:48px;border-radius:12px}
+#botbar{bottom:0;padding:4px 0 calc(var(--safeB) + 4px);border-top:1px solid var(--line)}
+#botbar .tools{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:0 4px;-webkit-overflow-scrolling:touch}
+#botbar .tools::-webkit-scrollbar{display:none}
+#botbar .tools button{flex:0 0 auto;min-width:66px;scroll-snap-align:start}
+@media(min-width:1000px){#botbar .tools{justify-content:center}}
+#botbar button{white-space:nowrap;padding-inline:6px!important;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;font-size:12px;min-height:48px;border-radius:12px}
 #botbar button.main svg{background:var(--green);color:#fff;border-radius:50%;padding:6px;width:36px;height:36px;margin-top:-4px}
 #botbar button.on{color:var(--gold)}
 #app:not(.chrome) #topbar{transform:translateY(-110%);opacity:0;pointer-events:none}
@@ -76,7 +80,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* player */
-#player{position:absolute;z-index:21;inset-inline:8px;bottom:calc(var(--safeB) + 74px);background:var(--green);color:#fff;border-radius:16px;display:flex;align-items:center;gap:2px;padding:4px 6px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:bottom .25s}
+#player{position:absolute;z-index:21;inset-inline:8px;bottom:calc(var(--safeB) + 70px);background:var(--green);color:#fff;border-radius:16px;display:flex;align-items:center;gap:2px;padding:4px 6px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:bottom .25s}
 #app:not(.chrome) #player{bottom:calc(var(--safeB) + 10px)}
 #plInfo{flex:1;display:flex;flex-direction:column;line-height:1.25;padding:0 4px;overflow:hidden}
 #plInfo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -149,7 +153,7 @@ label.fld span{flex:1}
 .bsm span{font-size:1em}
 /* وضع التكبير: الكلام بيلف جوه الصفحة ومفيش حاجة بتتقص */
 .pg.flow{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-width:1100px}
-.pg.flow .lines{display:block;flex:none;font-size:var(--fs);line-height:2.05;text-align:justify;text-align-last:start;padding:0 6px 40px;word-spacing:.08em}
+.pg.flow .lines{display:block;flex:none;font-size:var(--fs);line-height:2.05;text-align:start;padding:0 6px 40px;word-spacing:.12em}
 .pg.flow .fl{margin:0}
 .pg.flow .ln.hdr,.pg.flow .ln.bsm{display:flex;height:auto;line-height:1.9;margin:.15em 0}
 .pg.flow .hdr .frame{height:auto;padding:.1em 0}
@@ -165,3 +169,8 @@ label.fld span{flex:1}
 #autoSec{min-width:110px;text-align:center;font-size:14px;font-weight:600}
 #autoProg{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:0}
 .pg.flow .ln.hdr,.pg.flow .ln.bsm{font-size:min(var(--fs),var(--fs0))}
+/* الشريط السفلي ثابت والصفحة تتحسب فوقه */
+#reader{padding-top:calc(var(--safeT) + 64px);padding-bottom:calc(var(--safeB) + 66px)}
+#reader{transition:padding .2s}
+#botbar .tools{-webkit-mask-image:linear-gradient(to left,#000 85%,transparent);mask-image:linear-gradient(to left,#000 85%,transparent)}
+#botbar .tools.end{-webkit-mask-image:none;mask-image:none}

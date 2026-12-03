@@ -163,6 +163,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = t;
   $('meta[name=theme-color]').content = t === 'dark' ? '#141816' : '#0f3d2e';
   $('#modeBtn').classList.toggle('on', S.prefs.mode === 'tajweed');
+  const nb = $('[data-act=night] span'); if (nb) nb.textContent = t === 'dark' ? 'نهاري' : 'ليلي';
 }
 // لوحة الألوان في خط مصحف التجويد: ٠ فاتح ملوّن، ١ ليلي ملوّن، ٢ ورقي ملوّن، ٣/٤/٥ نفسهم بدون تلوين
 const palIdx = () => ({ light: 0, dark: 1, sepia: 2 }[themeNow] ?? 0) + (S.prefs.mode === 'tajweed' ? 0 : 3);
@@ -307,8 +308,8 @@ const AUTO_STEPS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600];
 const autoScroll = {
   on: false, paused: false, el: 0, last: 0, hold: 0, raf: 0,
   secs() { return S.prefs.autoSec || 60; },
-  start() { this.on = true; this.paused = false; this.el = 0; this.hold = 0; this.last = performance.now(); $('#autoBar').hidden = false; this.draw(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.tick(t)); wake(); toast('التمرير التلقائي اشتغل'); },
-  stop() { this.on = false; cancelAnimationFrame(this.raf); $('#autoBar').hidden = true; $('#autoProg').style.width = '0'; wake(); },
+  start() { $('[data-act=auto]').classList.add('on'); this.on = true; this.paused = false; this.el = 0; this.hold = 0; this.last = performance.now(); $('#autoBar').hidden = false; this.draw(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.tick(t)); wake(); toast('التمرير التلقائي اشتغل'); },
+  stop() { $('[data-act=auto]').classList.remove('on'); this.on = false; cancelAnimationFrame(this.raf); $('#autoBar').hidden = true; $('#autoProg').style.width = '0'; wake(); },
   toggle() { this.paused = !this.paused; this.draw(); },
   change(d) { const s = this.secs(); let i = AUTO_STEPS.findIndex(x => x >= s); if (i < 0) i = AUTO_STEPS.length - 1; i = Math.max(0, Math.min(AUTO_STEPS.length - 1, i + d)); S.prefs.autoSec = AUTO_STEPS[i]; save(['prefs']); this.draw(); },
   pageShown() { this.el = 0; this.hold = 0; },
@@ -405,22 +406,31 @@ addEventListener('keydown', e => {
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => render(), 200); });
 $('#btnIndex').onclick = () => indexSheet();
 $('#btnSearch').onclick = () => searchSheet();
-$('#btnAuto').onclick = () => autoScroll.on ? autoScroll.stop() : autoScroll.start();
 $('#autoPP').parentElement.onclick = () => autoScroll.toggle();
 $('#autoSlower').onclick = () => autoScroll.change(1);
 $('#autoFaster').onclick = () => autoScroll.change(-1);
 $('#autoClose').onclick = () => autoScroll.stop();
-$('#zoomIn').onclick = () => setZoom(zoom() + 0.25);
-$('#zoomOut').onclick = () => setZoom(zoom() - 0.25);
 $('#botbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
+  const cur = () => selKey ? selKey.split(':').map(Number) : PAGE_AYAHS[S.pos.page][0];
   if (a === 'index') indexSheet();
+  else if (a === 'search') searchSheet();
   else if (a === 'marks') marksSheet();
-  else if (a === 'play') { if (player.on) player.toggle(); else player.start(...(selKey ? selKey.split(':').map(Number) : PAGE_AYAHS[S.pos.page][0])); }
+  else if (a === 'play') { if (player.on) player.toggle(); else player.start(...cur()); }
+  else if (a === 'reciter') playerSheet();
   else if (a === 'mode') { S.prefs.mode = S.prefs.mode === 'tajweed' ? 'mushaf' : 'tajweed'; save(['prefs']); applyTheme(); render(); toast(S.prefs.mode === 'tajweed' ? 'ألوان التجويد ظاهرة' : 'المصحف بدون تلوين'); }
+  else if (a === 'zin') setZoom(zoom() + 0.25);
+  else if (a === 'zout') setZoom(zoom() - 0.25);
+  else if (a === 'auto') autoScroll.on ? autoScroll.stop() : autoScroll.start();
+  else if (a === 'mark') { const i = S.marks.list.findIndex(m => !m); S.marks.list[i < 0 ? 0 : i] = { p: S.pos.page, t: now() }; save(['marks']); toast(`اتحط الفاصل ${MARK_NAMES[i < 0 ? 0 : i]} على صفحة ${ar(S.pos.page)}`); }
+  else if (a === 'tafsir') { const [s, x] = cur(); ayahSheet(`${s}:${x}`).then(() => { const w = $('#tfWrap'); if (w) tafsirInto(w, s, x); }); }
+  else if (a === 'khatma') khatmaSheet();
+  else if (a === 'night') { S.prefs.theme = themeNow === 'dark' ? 'light' : 'dark'; save(['prefs']); applyTheme(); render(); }
+  else if (a === 'legend') legendSheet();
   else if (a === 'more') moreSheet();
 });
+{ const tl = $('#botbar .tools'); const f = () => tl.classList.toggle('end', tl.scrollWidth - tl.clientWidth - Math.abs(tl.scrollLeft) < 8); tl.addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); setTimeout(f, 300); }
 
 // ---------- sheets ----------
 const sheet = $('#sheet'), scrim = $('#scrim');
@@ -663,7 +673,7 @@ const player = {
     this.setAyah(n[0], n[1], n[0] !== prevS || (this.range && n[0] === this.range[0][0] && n[1] === this.range[0][1] && n[1] === 1));
   },
   toggle() { if (!this.act) return; if (this.act.paused) { this.act.play().then(() => this.setPlaying(true)).catch(() => {}); } else { this.act.pause(); this.setPlaying(false); } },
-  stop() { this.on = false; [this.a1, this.a2].forEach(x => { x.pause(); x.removeAttribute('src'); x.dataset.u = ''; try { x.load(); } catch (e) {} }); this.act = null; this.setPlaying(false); $('#player').hidden = true; playKey = null; markHL(); },
+  stop() { $('[data-act=auto]').classList.remove('on'); this.on = false; [this.a1, this.a2].forEach(x => { x.pause(); x.removeAttribute('src'); x.dataset.u = ''; try { x.load(); } catch (e) {} }); this.act = null; this.setPlaying(false); $('#player').hidden = true; playKey = null; markHL(); },
   skip(d) {
     if (!this.cur) return; let [s, a] = this.cur;
     if (d > 0) { if (a < META.surahs[s - 1][1]) a++; else if (s < 114) { s++; a = 1; } }
@@ -828,7 +838,7 @@ document.addEventListener('visibilitychange', () => {
 });
 async function startSync() {
   try {
-    const m = await import('./sync.js?v=3');
+    const m = await import('./sync.js?v=4');
     syncApi = await m.initSync({ onRemote, onStatus: st => { if (st === 'nocfg') { syncApi = null; } setSyncStatus(st); } });
     drawAcct();
   } catch (e) { syncState = 'err'; console.warn('sync', e); }
@@ -843,7 +853,6 @@ async function startSync() {
   META.ap.forEach((arr, si) => arr.forEach((p, ai) => PAGE_AYAHS[p].push([si + 1, ai + 1])));
   const h = location.hash.match(/^#p(\d+)$/); if (h) S.pos.page = +h[1];
   render();
-  setTimeout(() => app.classList.remove('chrome'), 2500);
   wake();
   startSync();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
