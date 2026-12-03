@@ -112,7 +112,7 @@ async function getTJ(s) {
   const [lg, d] = await Promise.all([LEGEND, tjCache.get(s)]);
   return { lg, d };
 }
-const palStyle = document.createElement('style'); document.head.append(palStyle);
+const qpFaces = new Map(); // رقم الصفحة → { ff, st } عشان نقدر نشيل خطوط الصفحات البعيدة
 function loadFont(name) {
   if (fontsLoaded.has(name)) return fontsLoaded.get(name);
   const pr = (async () => {
@@ -120,8 +120,14 @@ function loadFont(name) {
     const urls = m ? [PAGE_FONT(+m[1])] : FONT_BASES.map(b => b + (name === 'QCF4_QBSML' ? `${name}.woff2` : `${name}_W.woff2`));
     for (const u of urls) {
       try {
-        const ff = new FontFace(name, `url(${u})`, { display: 'block' }); await ff.load(); document.fonts.add(ff);
-        if (m) palStyle.append(document.createTextNode([0, 1, 2, 3, 4, 5].map(i => `@font-palette-values --${name}-${i}{font-family:${name};base-palette:${i}}`).join('\n') + '\n'));
+        const ff = new FontFace(name, `url(${u})`, { display: 'block' }); await ff.load();
+        if (!fontsLoaded.has(name) || (m && qpFaces.has(+m[1]))) return true; // اتشال وهو بيتحمّل، أو اتحمّل قبل كده
+        document.fonts.add(ff);
+        if (m) {
+          const st = document.createElement('style');
+          st.textContent = [0, 1, 2, 3, 4, 5].map(i => `@font-palette-values --${name}-${i}{font-family:${name};base-palette:${i}}`).join('\n');
+          document.head.append(st); qpFaces.set(+m[1], { ff, st });
+        }
         return true;
       } catch (e) {}
     }
@@ -130,6 +136,16 @@ function loadFont(name) {
   fontsLoaded.set(name, pr);
   return pr;
 }
+// شيل خطوط وبيانات الصفحات البعيدة عن مكان القراءة (كانت بتتراكم مع التقليب وتتقّل التطبيق)
+function trimCaches() {
+  const keep = new Set(); const c = S.pos.page;
+  for (let p = c - 3; p <= c + 4; p++) keep.add(p);
+  shown.forEach(p => keep.add(p));
+  for (const [p, f] of qpFaces) if (!keep.has(p)) { try { document.fonts.delete(f.ff); } catch (e) {} f.st.remove(); qpFaces.delete(p); fontsLoaded.delete('QP' + p); }
+  for (const p of fontsLoaded.keys()) { const m = /^QP(\d+)$/.exec(p); if (m && !keep.has(+m[1]) && !qpFaces.has(+m[1])) fontsLoaded.delete(p); }
+  if (pageCache.size > 24) for (const p of [...pageCache.keys()]) if (Math.abs(p - c) > 10) pageCache.delete(p);
+}
+const idle = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300));
 const surahName = s => META.surahs[s - 1][0];
 const pageOf = (s, a) => META.ap[s - 1][a - 1];
 const gIndex = (s, a) => META.surahs[s - 1][2] + a - 1;
@@ -209,7 +225,9 @@ async function render(dir) {
   markHL();
   if (playKey) { const el = $(`[data-k="${playKey}"]`, spread); if (el && zoom() > 1) el.scrollIntoView({ block: 'center' }); }
   autoScroll.pageShown();
-  [S.pos.page + 1, S.pos.page + 2, S.pos.page - 1].forEach(p => { if (p >= 1 && p <= 604) { getPage(p).catch(() => {}); loadFont('QP' + p).catch(() => {}); } });
+  trimCaches();
+  const near = [Math.max(...list) + 1, Math.min(...list) - 1, Math.max(...list) + 2].filter(p => p >= 1 && p <= 604);
+  idle(async () => { for (const p of near) { if (seq !== renderSeq) return; try { await getPage(p); await loadFont('QP' + p); } catch (e) {} } });
 }
 function headerFor(p) {
   const pa = PAGE_AYAHS[p][0];
@@ -252,7 +270,7 @@ async function fillPage(el, p, w, h) {
     body = ''; let para = '';
     for (const r of rows) {
       if (r.x) { if (para) { body += `<p class="fl">${para}</p>`; para = ''; } body += special(r.x); }
-      else if (r.w) para += r.w.map(word).join('<wbr>') + '<wbr>';
+      else if (r.w) para += r.w.map(it => (it[0] === 'e' ? '' : '<wbr>') + word(it)).join('');
     }
     if (para) body += `<p class="fl">${para}</p>`;
   } else body = rows.map(r => r.w ? `<div class="ln">${r.w.map(word).join('')}</div>` : r.x ? special(r.x) : `<div class="ln"></div>`).join('');
@@ -278,32 +296,10 @@ async function fillPage(el, p, w, h) {
     fs = base * ratio * zoom();
     box.style.setProperty('--fs', fs.toFixed(2) + 'px');
     box.style.setProperty('--fs0', ((w - 34) * ratio * 1.35).toFixed(2) + 'px');
-    justifyFlow(box);
   } else {
     box.style.setProperty('--fs', fs.toFixed(2) + 'px');
     box.style.setProperty('--lh', (center ? Math.min(lh, fs * 2.1) : lh).toFixed(2) + 'px');
     if (center) { box.style.justifyContent = 'center'; box.style.gap = (fs * 0.35).toFixed(1) + 'px'; $$('.ln', box).forEach(l => { if (!l.classList.contains('hdr')) l.style.justifyContent = 'center'; }); }
-  }
-}
-// توزيع كلمات وضع التكبير على سطور كاملة العرض (زي المصحف) بدل ما الكلام يقف في نص السطر
-function justifyFlow(box) {
-  const avail = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight);
-  const gap = parseFloat(getComputedStyle(box).fontSize) * 0.2;
-  for (const para of $$('p.fl', box)) {
-    const ws = $$('.w,.e', para);
-    const widths = ws.map(x => x.getBoundingClientRect().width);
-    const lines = []; let cur = [], cw = 0;
-    ws.forEach((x, i) => {
-      const add = (cur.length ? gap : 0) + widths[i];
-      if (cur.length && cw + add > avail) { lines.push(cur); cur = []; cw = 0; }
-      cw += (cur.length ? gap : 0) + widths[i]; cur.push(x);
-    });
-    if (cur.length) lines.push(cur);
-    para.replaceChildren(...lines.map((ln, i) => {
-      const d = document.createElement('div');
-      d.className = 'fln' + (i === lines.length - 1 || ln.length < 2 ? ' last' : '');
-      d.append(...ln); return d;
-    }));
   }
 }
 function updateTop() {
@@ -337,17 +333,24 @@ function unitPages(unit) {
   const start = pageOf(...list[i]), end = list[i + 1] ? pageOf(...list[i + 1]) : 605;
   return Math.max(1, end - start);
 }
+// التمرير: بنحسب المكان بكسور البكسل ونحرّك الباقي بـ transform عشان الحركة تبقى ناعمة حتى في السرعات البطيئة
+let touching = false, lastTouch = 0;
+reader.addEventListener('touchstart', () => { touching = true; lastTouch = performance.now(); }, { passive: true });
+addEventListener('touchend', () => { touching = false; lastTouch = performance.now(); }, { passive: true });
+addEventListener('touchcancel', () => { touching = false; lastTouch = performance.now(); }, { passive: true });
+reader.addEventListener('wheel', () => { lastTouch = performance.now(); }, { passive: true });
 const autoScroll = {
-  on: false, paused: false, el: 0, last: 0, hold: 0, raf: 0,
+  on: false, paused: false, el: 0, last: 0, hold: 0, raf: 0, y: -1, pg: null, lines: null, frac: 0, spp: 0, progT: 0,
   unit() { return S.prefs.autoUnit || 'hizb'; },
   val() { const u = this.unit(); return S.prefs['auto_' + u] || { page: 60, hizb: 20, juz: 40 }[u]; },
   secs() { const u = this.unit(); return u === 'page' ? this.val() : this.val() * 60 / unitPages(u); },
-  start() { $('[data-act=auto]').classList.add('on'); this.on = true; this.paused = false; this.el = 0; this.hold = 0; this.last = performance.now(); $('#autoBar').hidden = false; this.draw(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.tick(t)); wake(); toast('التمرير التلقائي اشتغل'); },
-  stop() { $('[data-act=auto]').classList.remove('on'); this.on = false; cancelAnimationFrame(this.raf); $('#autoBar').hidden = true; $('#autoProg').style.width = '0'; wake(); },
-  toggle() { this.paused = !this.paused; this.draw(); },
-  change(d) { const u = this.unit(), st = AUTO_STEPS[u], v = this.val(); let i = st.findIndex(x => x >= v); if (i < 0) i = st.length - 1; i = Math.max(0, Math.min(st.length - 1, i + d)); S.prefs['auto_' + u] = st[i]; save(['prefs']); this.draw(); },
-  cycle() { const o = ['hizb', 'juz', 'page']; S.prefs.autoUnit = o[(o.indexOf(this.unit()) + 1) % 3]; save(['prefs']); this.draw(); },
-  pageShown() { this.el = 0; this.hold = 0; if (this.on) this.draw(); },
+  start() { $('[data-act=auto]').classList.add('on'); this.on = true; this.paused = false; this.el = 0; this.hold = 0; this.y = -1; this.spp = this.secs(); this.last = performance.now(); $('#autoBar').hidden = false; this.draw(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.tick(t)); wake(); toast('التمرير التلقائي اشتغل'); },
+  stop() { $('[data-act=auto]').classList.remove('on'); this.on = false; cancelAnimationFrame(this.raf); this.clearFrac(); $('#autoBar').hidden = true; $('#autoProg').style.width = '0'; wake(); },
+  toggle() { this.paused = !this.paused; this.last = performance.now(); this.y = -1; this.draw(); },
+  change(d) { const u = this.unit(), st = AUTO_STEPS[u], v = this.val(); let i = st.findIndex(x => x >= v); if (i < 0) i = st.length - 1; i = Math.max(0, Math.min(st.length - 1, i + d)); S.prefs['auto_' + u] = st[i]; save(['prefs']); this.spp = this.secs(); this.draw(); },
+  cycle() { const o = ['hizb', 'juz', 'page']; S.prefs.autoUnit = o[(o.indexOf(this.unit()) + 1) % 3]; save(['prefs']); this.spp = this.secs(); this.draw(); },
+  pageShown() { this.el = 0; this.hold = 0; this.y = -1; this.pg = null; this.lines = null; this.frac = 0; if (this.on) { this.spp = this.secs(); this.draw(); } },
+  clearFrac() { if (this.lines && this.frac) this.lines.style.transform = ''; this.frac = 0; },
   draw() {
     const u = this.unit(), v = this.val();
     $('#autoUnit').textContent = AUTO_UNITS[u];
@@ -355,25 +358,38 @@ const autoScroll = {
     $('#autoSub').textContent = u === 'page' ? 'لكل صفحة' : `${ar(unitPages(u))} صفحة • ${ar(Math.round(this.secs()))} ث للصفحة`;
     $('#autoPP').innerHTML = this.paused ? '<path d="M8 5l11 7-11 7z"/>' : '<rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/>';
   },
+  prog(pct, t) { if (t - this.progT < 200) return; this.progT = t; $('#autoProg').style.width = Math.min(100, pct).toFixed(1) + '%'; },
   tick(t) {
     if (!this.on) return;
-    const dt = Math.min(0.25, (t - this.last) / 1000); this.last = t;
-    const busy = this.paused || !sheet.hidden || player.playing || down;
-    if (!busy) {
-      const pg = $('.pg', spread);
-      const total = this.secs() * shown.length;
-      if (zoom() > 1 && pg && pg.scrollHeight > pg.clientHeight + 4) {
+    const dt = Math.min(0.1, Math.max(0, (t - this.last) / 1000)); this.last = t;
+    const held = touching || t - lastTouch < 1200 || down || pinching;
+    const busy = this.paused || !sheet.hidden || player.playing;
+    const total = (this.spp || this.secs()) * shown.length;
+    if (zoom() > 1) {
+      if (!this.pg || !this.pg.isConnected) { this.pg = $('.pg', spread); this.lines = this.pg && $('.lines', this.pg); this.y = -1; }
+      const pg = this.pg;
+      if (pg && pg.scrollHeight > pg.clientHeight + 4) {
         const room = pg.scrollHeight - pg.clientHeight;
-        if (pg.scrollTop < room - 1) { this.acc = (this.acc || 0) + room / total * dt; if (this.acc >= 1) { const n = Math.floor(this.acc); pg.scrollTop += n; this.acc -= n; } this.hold = 0; }
-        else { this.hold += dt; if (this.hold > 2) { this.hold = 0; if (S.pos.page < 604) next(); else this.stop(); } }
-        $('#autoProg').style.width = (pg.scrollTop / room * 100).toFixed(1) + '%';
-      } else {
-        this.el += dt;
-        $('#autoProg').style.width = Math.min(100, this.el / total * 100).toFixed(1) + '%';
-        if (this.el >= total) { this.el = 0; if (S.pos.page < 604) next(); else this.stop(); }
-      }
-    }
+        // لو المستخدم حرّك الصفحة بإيده نكمّل من المكان الجديد
+        if (this.y < 0 || held || busy || Math.abs(pg.scrollTop - Math.floor(this.y)) > 2) { this.clearFrac(); this.y = pg.scrollTop; }
+        if (!held && !busy) {
+          if (this.y < room - 0.5) {
+            this.y = Math.min(room, this.y + room / total * dt);
+            const iy = Math.floor(this.y), f = this.y - iy;
+            if (pg.scrollTop !== iy) pg.scrollTop = iy;
+            if (this.lines && Math.abs(f - this.frac) > 0.01) { this.lines.style.transform = f > 0.01 ? `translate3d(0,${(-f).toFixed(2)}px,0)` : ''; this.frac = f; }
+            this.hold = 0;
+          } else { this.hold += dt; if (this.hold > 2) { this.hold = 0; this.clearFrac(); if (S.pos.page < 604) next(); else this.stop(); } }
+          this.prog(this.y / room * 100, t);
+        }
+      } else if (!held && !busy) this.pageTimer(dt, total, t);
+    } else if (!held && !busy) this.pageTimer(dt, total, t);
     this.raf = requestAnimationFrame(x => this.tick(x));
+  },
+  pageTimer(dt, total, t) {
+    this.el += dt;
+    this.prog(this.el / total * 100, t);
+    if (this.el >= total) { this.el = 0; if (S.pos.page < 604) next(); else this.stop(); }
   }
 };
 
@@ -440,7 +456,8 @@ addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); setZoom(zoom() + 0.25); }
   else if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); setZoom(zoom() - 0.25); }
 });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => render(), 200); });
+let rz, lastW = innerWidth, lastH = innerHeight;
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const w = innerWidth, h = innerHeight; if (w === lastW && Math.abs(h - lastH) < 120 && zoom() > 1) return; lastW = w; lastH = h; render(); }, 200); });
 $('#btnIndex').onclick = () => indexSheet();
 $('#btnSearch').onclick = () => searchSheet();
 $('#autoPP').parentElement.onclick = () => autoScroll.toggle();
@@ -712,7 +729,7 @@ const player = {
     this.setAyah(n[0], n[1], n[0] !== prevS || (this.range && n[0] === this.range[0][0] && n[1] === this.range[0][1] && n[1] === 1));
   },
   toggle() { if (!this.act) return; if (this.act.paused) { this.act.play().then(() => this.setPlaying(true)).catch(() => {}); } else { this.act.pause(); this.setPlaying(false); } },
-  stop() { $('[data-act=auto]').classList.remove('on'); this.on = false; [this.a1, this.a2].forEach(x => { x.pause(); x.removeAttribute('src'); x.dataset.u = ''; try { x.load(); } catch (e) {} }); this.act = null; this.setPlaying(false); $('#player').hidden = true; playKey = null; markHL(); },
+  stop() { this.on = false; [this.a1, this.a2].forEach(x => { x.pause(); x.removeAttribute('src'); x.dataset.u = ''; try { x.load(); } catch (e) {} }); this.act = null; this.setPlaying(false); $('#player').hidden = true; playKey = null; markHL(); },
   skip(d) {
     if (!this.cur) return; let [s, a] = this.cur;
     if (d > 0) { if (a < META.surahs[s - 1][1]) a++; else if (s < 114) { s++; a = 1; } }
@@ -854,7 +871,10 @@ async function downloadAll() {
 }
 let wl = null;
 async function wake() {
-  try { if ((S.prefs.wake || autoScroll.on) && document.visibilityState === 'visible' && 'wakeLock' in navigator) { wl = await navigator.wakeLock.request('screen'); } else if (wl) { await wl.release(); wl = null; } } catch (e) {}
+  try {
+    if ((S.prefs.wake || autoScroll.on) && document.visibilityState === 'visible' && 'wakeLock' in navigator) { if (!wl || wl.released) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } }
+    else if (wl) { const x = wl; wl = null; await x.release(); }
+  } catch (e) {}
 }
 
 // ---------- sync ----------
@@ -901,9 +921,8 @@ async function startSync() {
   PAGE_AYAHS = Array.from({ length: 605 }, () => []);
   META.ap.forEach((arr, si) => arr.forEach((p, ai) => PAGE_AYAHS[p].push([si + 1, ai + 1])));
   const h = location.hash.match(/^#p(\d+)$/); if (h) S.pos.page = +h[1];
-  render();
+  render().finally(() => setTimeout(() => idle(startSync), 800));
   wake();
-  startSync();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

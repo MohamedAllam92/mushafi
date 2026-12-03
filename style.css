@@ -9,7 +9,7 @@ TYPE   : خطوط مجمع الملك فهد للمصحف، Amiri Quran للتج
   --green:#0f3d2e;--green2:#17543f;--gold:#b8913a;--gold2:#d9bd78;
   --bg:#efe8d6;--paper:#fbf7ec;--ink:#1d1a14;--muted:#6f6656;--line:#e2d7bd;
   --card:#fffdf7;--hl:rgba(184,145,58,.28);--sel:rgba(15,61,46,.14);
-  --bar:rgba(251,247,236,.96);--barInk:#1d1a14;
+  --bar:rgb(251,247,236);--barInk:#1d1a14;
   --r-madda_necessary:#b50000;--r-madda_obligatory:#f40000;--r-madda_permissible:#ff7b00;--r-madda_normal:#ce9e00;
   --r-ghunnah:#09b000;--r-ikhafa:#09b000;--r-ikhafa_shafawi:#09b000;--r-idgham_ghunnah:#09b000;--r-iqlab:#09b000;--r-idgham_shafawi:#09b000;
   --r-idgham_wo_ghunnah:#a5a5a5;--r-idgham_mutajanisayn:#a5a5a5;--r-idgham_mutaqaribayn:#a5a5a5;
@@ -18,10 +18,10 @@ TYPE   : خطوط مجمع الملك فهد للمصحف، Amiri Quran للتج
   --ui:"Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;
   color-scheme:light;
 }
-[data-theme=sepia]{--bg:#e6d6b2;--paper:#f4e8c8;--ink:#2a2116;--line:#d8c497;--card:#f8efd6;--bar:rgba(244,232,200,.96)}
+[data-theme=sepia]{--bg:#e6d6b2;--paper:#f4e8c8;--ink:#2a2116;--line:#d8c497;--card:#f8efd6;--bar:rgb(244,232,200)}
 [data-theme=dark]{
   --bg:#0c0f0e;--paper:#141816;--ink:#e9e3d2;--muted:#9a9384;--line:#2a302d;--card:#1a1f1c;
-  --hl:rgba(217,189,120,.25);--sel:rgba(217,189,120,.14);--bar:rgba(20,24,22,.96);--barInk:#e9e3d2;
+  --hl:rgba(217,189,120,.25);--sel:rgba(217,189,120,.14);--bar:rgb(20,24,22);--barInk:#e9e3d2;
   --r-madda_necessary:#e30000;--r-madda_obligatory:#ff5e8e;--r-madda_permissible:#ff8e3b;--r-madda_normal:#ffc1e0;
   --r-ghunnah:#26b55d;--r-ikhafa:#26b55d;--r-ikhafa_shafawi:#26b55d;--r-idgham_ghunnah:#26b55d;--r-iqlab:#26b55d;--r-idgham_shafawi:#26b55d;
   --r-qalaqah:#00deff;--r-tafkhim:#3c84d5;--r-ham_wasl:#999;--r-laam_shamsiyah:#999;--r-slnt:#999;--r-idgham_wo_ghunnah:#999;--r-idgham_mutajanisayn:#999;--r-idgham_mutaqaribayn:#999;
@@ -37,7 +37,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 
 /* bars */
-#topbar,#botbar{position:absolute;inset-inline:0;z-index:20;background:var(--bar);color:var(--barInk);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .25s ease,opacity .25s}
+#topbar,#botbar{position:absolute;inset-inline:0;z-index:20;background:var(--bar);color:var(--barInk);transition:transform .25s ease,opacity .25s}
 #topbar{top:0;padding:calc(var(--safeT) + 4px) 8px 4px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
 #tbInfo{flex:1;text-align:center;line-height:1.3}
 #tbSurah{font-weight:700;font-size:17px}
@@ -180,7 +180,9 @@ label.fld span{flex:1}
 #autoBar .asec b{font-size:14px}#autoBar .asec small{font-size:11px;color:var(--muted)}
 #dlBar{position:absolute;z-index:23;left:50%;transform:translateX(-50%);top:calc(var(--safeT) + 70px);background:var(--green);color:#fff;border-radius:12px;padding:8px 14px 10px;font-size:14px;overflow:hidden;min-width:240px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #dlProg{position:absolute;left:0;bottom:0;height:3px;background:var(--gold2);width:0}
-.pg.flow .fl .fln{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap}
-.pg.flow .fl .fln .w,.pg.flow .fl .fln .e{margin-inline-end:0}
-.pg.flow .fl .fln.last{justify-content:flex-start;gap:.2em}
-.pg.flow .lines{padding-inline:2px}
+/* التكبير: الكلام بيلف طبيعي زي الفقرة، مسافات عادية ومن غير مط */
+.pg.flow .lines{padding-inline:4px;text-align:start;text-align-last:auto}
+.pg.flow .fl{text-align:start;white-space:normal;overflow-wrap:normal}
+/* أداء: الصفحة معزولة عن باقي الشاشة، والتمرير على طبقة لوحده */
+.pg{contain:layout paint}
+.pg.flow{will-change:scroll-position}
