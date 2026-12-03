@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f3d2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="app" class="chrome">
@@ -25,6 +25,8 @@
       <div id="tbSurah">—</div>
       <div id="tbSub">—</div>
     </div>
+    <span class="zseg"><button class="ib sm" id="zoomOut" aria-label="تصغير الخط">أ−</button><button class="ib sm" id="zoomIn" aria-label="تكبير الخط">أ+</button></span>
+    <button class="ib" id="btnAuto" aria-label="التمرير التلقائي"><svg viewBox="0 0 24 24"><path d="M12 4v13M7 12l5 5 5-5M6 20h12"/></svg></button>
     <button class="ib" id="btnSearch" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
   </header>
 
@@ -34,6 +36,14 @@
     <div id="spread"></div>
   </main>
 
+  <div id="autoBar" hidden>
+    <i id="autoProg"></i>
+    <button class="ib" id="autoClose" aria-label="إيقاف التمرير"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="ib" id="autoSlower" aria-label="أبطأ">−</button>
+    <span id="autoSec"></span>
+    <button class="ib" id="autoFaster" aria-label="أسرع">+</button>
+    <button class="ib big" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24" id="autoPP"></svg></button>
+  </div>
   <div id="player" hidden>
     <button class="ib" id="plSettings" aria-label="إعدادات التلاوة"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <div id="plInfo"><b id="plReciter"></b><span id="plAyah"></span></div>
@@ -59,6 +69,6 @@
   </section>
   <div id="toast" hidden></div>
 </div>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
