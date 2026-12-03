@@ -709,7 +709,7 @@ document.addEventListener('visibilitychange', () => {
 });
 async function startSync() {
   try {
-    const m = await import('./sync.js?v=1');
+    const m = await import('./sync.js?v=2');
     syncApi = await m.initSync({ onRemote, onStatus: st => { if (st === 'nocfg') { syncApi = null; } setSyncStatus(st); } });
     drawAcct();
   } catch (e) { syncState = 'err'; console.warn('sync', e); }
