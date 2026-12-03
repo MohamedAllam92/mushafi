@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مصحفي">
+<title>مصحفي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app" class="chrome">
+  <header id="topbar">
+    <button class="ib" id="btnIndex" aria-label="الفهرس"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <div id="tbInfo">
+      <div id="tbSurah">—</div>
+      <div id="tbSub">—</div>
+    </div>
+    <button class="ib" id="btnSearch" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+  </header>
+
+  <div id="syncToast" hidden></div>
+
+  <main id="reader" aria-live="polite">
+    <div id="spread"></div>
+  </main>
+
+  <div id="player" hidden>
+    <button class="ib" id="plSettings" aria-label="إعدادات التلاوة"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <div id="plInfo"><b id="plReciter"></b><span id="plAyah"></span></div>
+    <button class="ib" id="plPrev" aria-label="الآية السابقة"><svg viewBox="0 0 24 24"><path d="M17 6v12M6 6l8 6-8 6z"/></svg></button>
+    <button class="ib big" id="plPlay" aria-label="تشغيل"><svg viewBox="0 0 24 24" id="plIcon"><path d="M8 5l11 7-11 7z"/></svg></button>
+    <button class="ib" id="plNext" aria-label="الآية التالية"><svg viewBox="0 0 24 24"><path d="M7 6v12M18 6l-8 6 8 6z"/></svg></button>
+    <button class="ib" id="plStop" aria-label="إيقاف"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg></button>
+  </div>
+
+  <nav id="botbar">
+    <button data-act="index"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/></svg><span>الفهرس</span></button>
+    <button data-act="marks"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-5-4-5 4z"/></svg><span>العلامات</span></button>
+    <button data-act="play" class="main"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>استماع</span></button>
+    <button data-act="mode" id="modeBtn"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="16" r="3"/></svg><span>التجويد</span></button>
+    <button data-act="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>المزيد</span></button>
+  </nav>
+
+  <div id="scrim" hidden></div>
+  <section id="sheet" hidden role="dialog" aria-modal="true">
+    <div class="grip"></div>
+    <div id="sheetHead"><h2 id="sheetTitle"></h2><button class="ib" id="sheetClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sheetBody"></div>
+  </section>
+  <div id="toast" hidden></div>
+</div>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
