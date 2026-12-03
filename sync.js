@@ -1,5 +1,5 @@
 // المزامنة بحساب جوجل عن طريق Firebase (Auth + Firestore)
-import CONFIG from './firebase-config.js?v=4';
+import CONFIG from './firebase-config.js?v=5';
 
 const V = '10.12.2';
 const B = `https://www.gstatic.com/firebasejs/${V}/`;

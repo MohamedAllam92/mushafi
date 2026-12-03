@@ -166,7 +166,7 @@ label.fld span{flex:1}
 #player:not([hidden]) ~ #autoBar{bottom:calc(var(--safeB) + 140px)}
 #autoBar .ib{font-size:22px;font-weight:700}
 #autoBar .big svg{fill:currentColor}
-#autoSec{min-width:110px;text-align:center;font-size:14px;font-weight:600}
+
 #autoProg{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:0}
 .pg.flow .ln.hdr,.pg.flow .ln.bsm{font-size:min(var(--fs),var(--fs0))}
 /* الشريط السفلي ثابت والصفحة تتحسب فوقه */
@@ -174,3 +174,9 @@ label.fld span{flex:1}
 #reader{transition:padding .2s}
 #botbar .tools{-webkit-mask-image:linear-gradient(to left,#000 85%,transparent);mask-image:linear-gradient(to left,#000 85%,transparent)}
 #botbar .tools.end{-webkit-mask-image:none;mask-image:none}
+.pg.flow .fl .w,.pg.flow .fl .e{margin-inline-end:.22em}
+#autoBar .unit{min-height:36px;padding:0 10px;border-radius:10px;background:var(--green);color:#fff;font-weight:700;font-size:14px}
+#autoBar .asec{display:flex;flex-direction:column;align-items:center;min-width:120px;line-height:1.25}
+#autoBar .asec b{font-size:14px}#autoBar .asec small{font-size:11px;color:var(--muted)}
+#dlBar{position:absolute;z-index:23;left:50%;transform:translateX(-50%);top:calc(var(--safeT) + 70px);background:var(--green);color:#fff;border-radius:12px;padding:8px 14px 10px;font-size:14px;overflow:hidden;min-width:240px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#dlProg{position:absolute;left:0;bottom:0;height:3px;background:var(--gold2);width:0}

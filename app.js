@@ -252,7 +252,7 @@ async function fillPage(el, p, w, h) {
     body = ''; let para = '';
     for (const r of rows) {
       if (r.x) { if (para) { body += `<p class="fl">${para}</p>`; para = ''; } body += special(r.x); }
-      else if (r.w) para += r.w.map(word).join(' ') + ' ';
+      else if (r.w) para += r.w.map(word).join('<wbr>') + '<wbr>';
     }
     if (para) body += `<p class="fl">${para}</p>`;
   } else body = rows.map(r => r.w ? `<div class="ln">${r.w.map(word).join('')}</div>` : r.x ? special(r.x) : `<div class="ln"></div>`).join('');
@@ -304,18 +304,33 @@ function setZoom(z, quiet) {
 }
 
 // ---------- auto scroll ----------
-const AUTO_STEPS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600];
+const AUTO_STEPS = { page: [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300], hizb: [5, 7, 10, 12, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90], juz: [10, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120, 150, 180] };
+const AUTO_UNITS = { hizb: 'الحزب', juz: 'الجزء', page: 'الصفحة' };
+// عدد صفحات الحزب أو الجزء اللي انت فيه
+function unitPages(unit) {
+  if (unit === 'page') return 1;
+  const [s, a] = PAGE_AYAHS[S.pos.page][0], g = gIndex(s, a);
+  const list = unit === 'juz' ? META.juz : META.hizbQ.filter((_, i) => i % 4 === 0);
+  let i = 0; list.forEach((k, j) => { if (gIndex(k[0], k[1]) <= g) i = j; });
+  const start = pageOf(...list[i]), end = list[i + 1] ? pageOf(...list[i + 1]) : 605;
+  return Math.max(1, end - start);
+}
 const autoScroll = {
   on: false, paused: false, el: 0, last: 0, hold: 0, raf: 0,
-  secs() { return S.prefs.autoSec || 60; },
+  unit() { return S.prefs.autoUnit || 'hizb'; },
+  val() { const u = this.unit(); return S.prefs['auto_' + u] || { page: 60, hizb: 20, juz: 40 }[u]; },
+  secs() { const u = this.unit(); return u === 'page' ? this.val() : this.val() * 60 / unitPages(u); },
   start() { $('[data-act=auto]').classList.add('on'); this.on = true; this.paused = false; this.el = 0; this.hold = 0; this.last = performance.now(); $('#autoBar').hidden = false; this.draw(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.tick(t)); wake(); toast('التمرير التلقائي اشتغل'); },
   stop() { $('[data-act=auto]').classList.remove('on'); this.on = false; cancelAnimationFrame(this.raf); $('#autoBar').hidden = true; $('#autoProg').style.width = '0'; wake(); },
   toggle() { this.paused = !this.paused; this.draw(); },
-  change(d) { const s = this.secs(); let i = AUTO_STEPS.findIndex(x => x >= s); if (i < 0) i = AUTO_STEPS.length - 1; i = Math.max(0, Math.min(AUTO_STEPS.length - 1, i + d)); S.prefs.autoSec = AUTO_STEPS[i]; save(['prefs']); this.draw(); },
-  pageShown() { this.el = 0; this.hold = 0; },
-  label(s) { return s < 60 ? `${ar(s)} ثانية` : s % 60 ? `${ar((s / 60).toFixed(1).replace('.', '٫'))} دقيقة` : `${ar(s / 60)} دقيقة`; },
+  change(d) { const u = this.unit(), st = AUTO_STEPS[u], v = this.val(); let i = st.findIndex(x => x >= v); if (i < 0) i = st.length - 1; i = Math.max(0, Math.min(st.length - 1, i + d)); S.prefs['auto_' + u] = st[i]; save(['prefs']); this.draw(); },
+  cycle() { const o = ['hizb', 'juz', 'page']; S.prefs.autoUnit = o[(o.indexOf(this.unit()) + 1) % 3]; save(['prefs']); this.draw(); },
+  pageShown() { this.el = 0; this.hold = 0; if (this.on) this.draw(); },
   draw() {
-    $('#autoSec').textContent = this.label(this.secs()) + ' للصفحة';
+    const u = this.unit(), v = this.val();
+    $('#autoUnit').textContent = AUTO_UNITS[u];
+    $('#autoSec').textContent = u === 'page' ? `${ar(v)} ثانية` : `في ${ar(v)} دقيقة`;
+    $('#autoSub').textContent = u === 'page' ? 'لكل صفحة' : `${ar(unitPages(u))} صفحة • ${ar(Math.round(this.secs()))} ث للصفحة`;
     $('#autoPP').innerHTML = this.paused ? '<path d="M8 5l11 7-11 7z"/>' : '<rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/>';
   },
   tick(t) {
@@ -410,6 +425,7 @@ $('#autoPP').parentElement.onclick = () => autoScroll.toggle();
 $('#autoSlower').onclick = () => autoScroll.change(1);
 $('#autoFaster').onclick = () => autoScroll.change(-1);
 $('#autoClose').onclick = () => autoScroll.stop();
+$('#autoUnit').onclick = () => autoScroll.cycle();
 $('#botbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.act;
@@ -428,6 +444,7 @@ $('#botbar').addEventListener('click', e => {
   else if (a === 'khatma') khatmaSheet();
   else if (a === 'night') { S.prefs.theme = themeNow === 'dark' ? 'light' : 'dark'; save(['prefs']); applyTheme(); render(); }
   else if (a === 'legend') legendSheet();
+  else if (a === 'dl') downloadAll();
   else if (a === 'more') moreSheet();
 });
 { const tl = $('#botbar .tools'); const f = () => tl.classList.toggle('end', tl.scrollWidth - tl.clientWidth - Math.abs(tl.scrollLeft) < 8); tl.addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); setTimeout(f, 300); }
@@ -772,7 +789,7 @@ function moreSheet() {
     const th = e.target.closest('[data-th]'); if (th) { p.theme = th.dataset.th; save(['prefs']); applyTheme(); render(); moreSheet(); return; }
     const md = e.target.closest('[data-md]'); if (md) { p.mode = md.dataset.md; save(['prefs']); applyTheme(); render(); moreSheet(); return; }
     const zm = e.target.closest('[data-zm]'); if (zm) { setZoom(zoom() + +zm.dataset.zm); moreSheet(); return; }
-    if (e.target.id === 'dlAll') downloadAll($('#dlInfo', b));
+    if (e.target.id === 'dlAll') { closeSheet(); downloadAll(); }
     const ac = e.target.closest('[data-acct]');
     if (ac) {
       const a = ac.dataset.acct;
@@ -795,13 +812,23 @@ function drawAcct() {
   if (!u) { el.innerHTML = `<span class="dot"></span><div class="li-main"><b>سجّل دخول بحساب جوجل</b><small class="muted">عشان مكانك وعلاماتك وختمتك يتنقلوا بين الموبايل والتابلت واللاب.</small></div><button class="btn sm" data-acct="in">دخول بجوجل</button>`; return; }
   el.innerHTML = `${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : ''}<div class="li-main"><b>${esc(u.displayName || u.email)}</b><small class="muted"><span class="dot ${syncState === 'ok' ? 'ok' : syncState === 'err' ? 'err' : ''}"></span> ${syncState === 'ok' ? 'متزامن' + (syncTime ? ' — ' + new Date(syncTime).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '') : syncState === 'err' ? 'فيه مشكلة في المزامنة' : 'بيتزامن…'} • ${esc(u.email || '')}</small></div><button class="btn sm ghost" data-acct="out">خروج</button>`;
 }
-async function downloadAll(info) {
-  info.textContent = 'بيبدأ…';
-  try {
-    for (let p = 1; p <= 604; p++) { await Promise.all([getPage(p), loadFont('QP' + p)]); if (p % 10 === 0) info.textContent = `${ar(p)}/٦٠٤ صفحة`; }
-    for (let s = 1; s <= 114; s++) await getTJ(s);
-    info.textContent = 'تم — المصحف متاح بدون نت ✓';
-  } catch (e) { info.textContent = 'وقف التنزيل — جرّب تاني لما النت يرجع'; }
+let dlRunning = false;
+async function downloadAll() {
+  if (dlRunning) { toast('التنزيل شغال بالفعل'); return; }
+  if (!('caches' in window)) { toast('المتصفح ده مش بيدعم التنزيل'); return; }
+  dlRunning = true;
+  const bar = $('#dlBar'), txt = $('#dlTxt'), prog = $('#dlProg');
+  bar.hidden = false; let done = 0, fail = 0;
+  const c = await caches.open('mushafi-data');
+  const grab = async u => { if (await c.match(u)) return; const r = await fetch(u, { mode: 'cors' }); if (!r.ok) throw new Error(r.status); await c.put(u, r); };
+  let p = 1;
+  const worker = async () => { while (p <= 604) { const n = p++; try { await grab(PAGE_API(n)); await grab(PAGE_FONT(n)); } catch (e) { fail++; } done++; txt.textContent = `بينزّل المصحف… ${ar(done)}/٦٠٤`; prog.style.width = (done / 604 * 100).toFixed(1) + '%'; } };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  try { for (let s = 1; s <= 114; s++) await getTJ(s); } catch (e) {}
+  dlRunning = false;
+  if (fail) { txt.textContent = `اتنزّل ${ar(604 - fail)} صفحة، و${ar(fail)} محتاجين نت — دوس تاني تكمّل`; }
+  else { txt.textContent = 'المصحف كله اتنزّل ✓ يشتغل من غير نت'; try { localStorage.setItem('mushafi.dl', '1'); } catch (e) {} }
+  setTimeout(() => bar.hidden = true, 6000);
 }
 let wl = null;
 async function wake() {
@@ -838,7 +865,7 @@ document.addEventListener('visibilitychange', () => {
 });
 async function startSync() {
   try {
-    const m = await import('./sync.js?v=4');
+    const m = await import('./sync.js?v=5');
     syncApi = await m.initSync({ onRemote, onStatus: st => { if (st === 'nocfg') { syncApi = null; } setSyncStatus(st); } });
     drawAcct();
   } catch (e) { syncState = 'err'; console.warn('sync', e); }
